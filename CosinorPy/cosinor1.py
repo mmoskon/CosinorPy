@@ -596,7 +596,7 @@ def population_fit_cosinor(df_pop, period, save_to='', alpha = 0.05, plot_on = T
             if k <= 1:                
                 _, lower, upper = wls_prediction_std(fit_results, exog=sm.add_constant(data, has_constant='add'), alpha=0.05)        
             else:
-                var_Y = np.var(Y_fit_all, axis=0, ddof = k-1)
+                var_Y = np.var(Y_fit_all, axis=0, ddof = 1)
                 sd_Y = var_Y**0.5
                 lower = Y_fit - ((t*sd_Y)/(k**0.5)) # biased se as above
                 upper = Y_fit + ((t*sd_Y)/(k**0.5)) # biased se as above                
@@ -721,13 +721,13 @@ def population_test_cosinor(pop1, pop2):
     vary=(((k1-1)*vary1)/(K-2))+(((k2-1)*vary2)/(K-2))
     covby=(((k1-1)*covby1)/(K-2))+(((k2-1)*covby2)/(K-2))
     FM = TM/varm
-    acrn=(amp1**2+((np.sin(acr1-FITILDE))**2)) + (amp2**2+((np.sin(acr2-FITILDE))**2))
+    acrn = k1*(amp1**2)*(np.sin(acr1-FITILDE)**2) + k2*(amp2**2)*(np.sin(acr2-FITILDE)**2)
     acrd1=varb*((np.sin(FITILDE))**2)
     acrd2=2*covby*np.cos(FITILDE)*np.sin(FITILDE)
     acrd3=vary*((np.cos(FITILDE))**2)
     acrd=acrd1-acrd2+acrd3
     FFI=acrn/acrd
-    ampn=((amp1-A)**2) + ((amp2-A)**2)
+    ampn = k1*((amp1-A)**2) + k2*((amp2-A)**2)
     ampd1=varb*((np.cos(FI))**2)
     ampd2=2*covby*np.cos(FI)*np.sin(FI)
     ampd3=vary*((np.sin(FI))**2)

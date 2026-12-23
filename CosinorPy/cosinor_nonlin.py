@@ -734,15 +734,15 @@ def population_fit_generalized_cosinor_n_comp(df_pop, period=24, n_components = 
             idx = 2*i+4            
             phase = params[:, idx]               
             means[idx] = cosinor.project_acr(circmean(phase))
-            sd[idx] = circstd(phase)
+            sd[idx] = circstd(phase) * (k/(k-1))**0.5
 
 
-        se = sd/((k-1)**0.5)
+        se = sd/(k**0.5)
         T0 = means/se
         p_values = 2 * (1 - stats.t.cdf(abs(T0), k-1))
         t = abs(stats.t.ppf(0.05/2,df=k-1))
-        lower_CI = means - ((t*sd)/((k-1)**0.5))
-        upper_CI = means + ((t*sd)/((k-1)**0.5))                
+        lower_CI = means - ((t*sd)/(k**0.5))
+        upper_CI = means + ((t*sd)/(k**0.5))                
     else:
         means = params
         sd = np.zeros(len(params))
@@ -760,10 +760,10 @@ def population_fit_generalized_cosinor_n_comp(df_pop, period=24, n_components = 
 
         if plot_margins:
             Y_plot_all = np.array(Y_plot_all)
-            var_Y = np.var(Y_plot_all, axis=0, ddof = k-1)
+            var_Y = np.var(Y_plot_all, axis=0, ddof = 1)
             sd_Y = var_Y**0.5
-            lower = Y_plot - ((t*sd_Y)/((k-1)**0.5))
-            upper = Y_plot + ((t*sd_Y)/((k-1)**0.5))
+            lower = Y_plot - ((t*sd_Y)/(k**0.5))
+            upper = Y_plot + ((t*sd_Y)/(k**0.5))
             plt.fill_between(X_plot, lower, upper, color=color, alpha=0.1)  
         
         if not hold_on:
@@ -867,14 +867,14 @@ def population_fit_generalized_cosinor(df_pop, period=24, plot=False, plot_margi
         # different functions need to be used for the estimation of angular means and standard deviations
         phase = params[:, -2]        
         means[-2] = cosinor.project_acr(circmean(phase))
-        sd[-2] = circstd(phase)
+        sd[-2] = circstd(phase) * (k/(k-1))**0.5
      
-        se = sd/((k-1)**0.5)
+        se = sd/(k**0.5)
         T0 = means/se
         p_values = 2 * (1 - stats.t.cdf(abs(T0), k-1))
         t = abs(stats.t.ppf(0.05/2,df=k-1))
-        lower_CI = means - ((t*sd)/((k-1)**0.5))
-        upper_CI = means + ((t*sd)/((k-1)**0.5))                
+        lower_CI = means - ((t*sd)/(k**0.5))
+        upper_CI = means + ((t*sd)/(k**0.5))               
     else:
         means = params
         sd = np.zeros(len(params))
@@ -892,10 +892,10 @@ def population_fit_generalized_cosinor(df_pop, period=24, plot=False, plot_margi
 
         if plot_margins:
             Y_plot_all = np.array(Y_plot_all)
-            var_Y = np.var(Y_plot_all, axis=0, ddof = k-1)
+            var_Y = np.var(Y_plot_all, axis=0, ddof = 1)
             sd_Y = var_Y**0.5
-            lower = Y_plot - ((t*sd_Y)/((k-1)**0.5))
-            upper = Y_plot + ((t*sd_Y)/((k-1)**0.5))
+            lower = Y_plot - ((t*sd_Y)/(k**0.5))
+            upper = Y_plot + ((t*sd_Y)/(k**0.5))
             plt.fill_between(X_plot, lower, upper, color=color, alpha=0.1)  
 
         plt.axis([min(df_pop.x.values), max(df_pop.x.values), 0.9*min(min(df_pop.y.values), min(Y_plot)), 1.1*max(max(df_pop.y.values), max(Y_plot))])
@@ -1258,7 +1258,7 @@ def population_compare_pairs_n_comp_basic(df_pop1, df_pop2, n_components= 1, n_c
         CI1 = params1_CIs[param]
         CI2 = params2_CIs[param]
 
-        se_param = cosinor.get_se_diff_from_CIs(CI1, CI2, DoF1, DoF2, t_test = t_test, angular=False, CI_type = 'se', n1 = n1, n2 = n2, DoF = DoF) 
+        se_param = cosinor.get_se_diff_from_CIs(CI1, CI2, DoF1, DoF2, t_test = t_test, angular=False, CI_type = 'se', n1 = n1, n2 = n2, DoF = DoF, biased=True) 
         CI_param =  [d_param - n_devs*se_param, d_param + n_devs*se_param] 
         p_value = cosinor.get_p_t_test(d_param, se_param, DoF)
 
@@ -1278,8 +1278,9 @@ def population_compare_pairs_n_comp_basic(df_pop1, df_pop2, n_components= 1, n_c
 
     rhythm_params = {}
     rhythm_params['d_amplitude'] = rhythm_params2['amplitude'] - rhythm_params1['amplitude']
-    rhythm_params['d_acrophase'] = cosinor.project_acr(rhythm_params2['acrophase'] - rhythm_params1['acrophase'])
-    rhythm_params['d_mesor'] = cosinor.project_acr(rhythm_params2['mesor'] - rhythm_params1['mesor'])
+    rhythm_params['d_acrophase'] = cosinor.project_acr(rhythm_params2['acrophase'] - rhythm_params1['acrophase'])    
+    rhythm_params['d_mesor'] = rhythm_params2['mesor'] - rhythm_params1['mesor']
+    
     
 
     return {'params': d_params, 'CIs': CIs, 'p_values': p_values, 'rhythm_params': rhythm_params}
@@ -1392,7 +1393,7 @@ def population_fit_generalized_cosinor_compare_independent(df, pop1, pop2, perio
         else:
             angular = False
         
-        se_param = cosinor.get_se_diff_from_CIs(CI1[param], CI2[param], DoF1, DoF2, t_test = True, angular=angular, CI_type = 'se', n1 = n1, n2 = n2, DoF = DoF) 
+        se_param = cosinor.get_se_diff_from_CIs(CI1[param], CI2[param], DoF1, DoF2, t_test = True, angular=angular, CI_type = 'se', n1 = n1, n2 = n2, DoF = DoF, biased=True) 
         CI_param =  [d_param - n_devs*se_param, d_param + n_devs*se_param] 
         p_value = cosinor.get_p_t_test(d_param, se_param, DoF)
 
@@ -2414,7 +2415,7 @@ def compare_phase_pairs(df, pairs, min_per = 18, max_per = 36, folder = '', pref
                 q = v[2:].replace(")","")
                 q = "q("+str(q)+")"
             
-            df_results[q] = multi.multipletests(df_results[v], method = '')[1]
+            df_results[q] = multi.multipletests(df_results[v], method = 'fdr_bh')[1]
     
  
     columns = df_results.columns

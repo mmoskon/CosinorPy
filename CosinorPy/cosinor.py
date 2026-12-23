@@ -1109,12 +1109,12 @@ def population_fit(df_pop, n_components = 2, period = 24, lin_comp= False, model
         means = np.mean(params, axis=0)
         variances = np.sum((params-np.mean(params, axis=0))**2, axis = 0)/(k-1) # np.var(params, axis=0) # isto kot var z ddof=k-1
         sd = variances**0.5
-        se = sd/((k-1)**0.5)
+        se = sd/k**0.5
         T0 = means/se
         p_values = 2 * (1 - stats.t.cdf(abs(T0), k-1))
         t = abs(stats.t.ppf(0.05/2,df=k-1))
-        lower_CI = means - ((t*sd)/((k-1)**0.5))
-        upper_CI = means + ((t*sd)/((k-1)**0.5))        
+        lower_CI = means - ((t*sd)/(k**0.5))
+        upper_CI = means + ((t*sd)/(k**0.5))        
         results.initialize(model, means)
 
 
@@ -1124,18 +1124,18 @@ def population_fit(df_pop, n_components = 2, period = 24, lin_comp= False, model
             
             if ind_param in parameters_angular:
                 p_means = project_acr(circmean(ind_vals, high = np.pi, low = -np.pi))
-                p_sd = circstd(ind_vals, high = np.pi, low = -np.pi)
+                p_sd = circstd(ind_vals, high = np.pi, low = -np.pi) * (k/(k-1))**0.5
             else:
                 p_means = np.mean(ind_vals)
                 p_variances = np.sum((ind_vals-np.mean(ind_vals))**2)/(k-1)
                 p_sd = p_variances**0.5
             
-            p_se = p_sd/((k-1)**0.5)
+            p_se = p_sd/(k**0.5)
             p_T0 = p_means/p_se
             ind_param_p = 2 * (1 - stats.t.cdf(abs(p_T0), k-1))
             t = abs(stats.t.ppf(0.05/2,df=k-1))
-            ind_param_lower_CI = p_means - ((t*p_sd)/((k-1)**0.5))
-            ind_param_upper_CI = p_means + ((t*p_sd)/((k-1)**0.5))        
+            ind_param_lower_CI = p_means - ((t*p_sd)/(k**0.5))
+            ind_param_upper_CI = p_means + ((t*p_sd)/(k**0.5))        
            
             ind_params_stats[f'mean({ind_param})'] = p_means
             ind_params_stats[f'p({ind_param})'] = ind_param_p
@@ -1199,10 +1199,10 @@ def population_fit(df_pop, n_components = 2, period = 24, lin_comp= False, model
         else:
             #lower = np.mean(lowers, axis=0)
             #upper = np.mean(uppers, axis=0)
-            var_Y = np.var(Y_plot_fits_all, axis=0, ddof = k-1)
+            var_Y = np.var(Y_plot_fits_all, axis=0, ddof = 1)
             sd_Y = var_Y**0.5
-            lower = Y_plot_fits - ((t*sd_Y)/((k-1)**0.5))
-            upper = Y_plot_fits + ((t*sd_Y)/((k-1)**0.5))
+            lower = Y_plot_fits - ((t*sd_Y)/(k**0.5))
+            upper = Y_plot_fits + ((t*sd_Y)/(k**0.5))
         plt.fill_between(X_plot, lower, upper, color=color, alpha=0.1)                   
 
     if plot: 
@@ -1578,7 +1578,8 @@ def evaluate_rhythm_params(X,Y, project_acrophase=True, period=0):
         period = period2
 
     idx = X <= X[0] + period
-    MESOR = np.trapz(Y[idx], X[idx]) / period
+    trapezoid = getattr(np, 'trapezoid', None) or np.trapz
+    MESOR = trapezoid(Y[idx], X[idx]) / period
 
 
     if len(locs) >= 1:
@@ -4230,7 +4231,7 @@ def compare_pair_population_CI_new(df, test1, test2, n_components = 1, period = 
 
     for param in parameters_to_analyse:        
         angular = True if param in parameters_angular else False
-        se_param = get_se_diff_from_CIs(CI1[param], CI2[param], DoF1, DoF2, t_test = t_test, angular=angular, CI_type = "se", n1 = k1, n2 = k2, DoF = DoF) 
+        se_param = get_se_diff_from_CIs(CI1[param], CI2[param], DoF1, DoF2, t_test = t_test, angular=angular, CI_type = "se", n1 = k1, n2 = k2, DoF = DoF, biased=True) 
         d_param = d_params[param]
 
         rhythm_params[f'd_{param}'] = d_param
