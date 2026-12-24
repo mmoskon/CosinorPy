@@ -3,6 +3,8 @@ CosinorPy/__pycache__/
 *$py.class
 
 dist/
+build/
+*.egg-info/
 MANIFEST
 
 .ipynb_checkpoints
