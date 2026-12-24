@@ -598,8 +598,8 @@ def population_fit_cosinor(df_pop, period, save_to='', alpha = 0.05, plot_on = T
             else:
                 var_Y = np.var(Y_fit_all, axis=0, ddof = 1)
                 sd_Y = var_Y**0.5
-                lower = Y_fit - ((t*sd_Y)/(k**0.5)) # biased se as above
-                upper = Y_fit + ((t*sd_Y)/(k**0.5)) # biased se as above                
+                lower = Y_fit - ((t*sd_Y)/(k**0.5)) 
+                upper = Y_fit + ((t*sd_Y)/(k**0.5)) 
             plt.fill_between(X_fit, lower, upper, color=color, alpha=0.1)
 
             

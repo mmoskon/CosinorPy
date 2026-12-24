@@ -1,4 +1,3 @@
-from scipy.linalg.decomp import eigvals_banded
 from CosinorPy import cosinor
 
 import numpy as np
